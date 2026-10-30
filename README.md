@@ -336,3 +336,27 @@ método, con los mismos filtros, por defecto hoy en Colombia. `GET /api/ventas/o
 es administrativo y devuelve cajeros, métodos, sede y moneda. No hay rutas para
 modificar o eliminar ventas cobradas. Stock insuficiente da 409; pago inválido 400.
 Los movimientos de inventario originados por venta incluyen `ventaId`.
+
+## Administración de usuarios
+
+Todas las rutas `/api/usuarios` requieren administrador activo.
+
+| Método | Ruta | Uso |
+| --- | --- | --- |
+| GET | `/api/usuarios` | Listar con busqueda, rol, estado, pagina y porPagina (8 por defecto). |
+| POST | `/api/usuarios` | Crear cajero o administrador con nombre, email, password, rol y estado. |
+| GET | `/api/usuarios/resumen` | total, activos, inactivos, admins, cajeros. |
+| GET | `/api/usuarios/opciones` | Roles y estados válidos. |
+| GET | `/api/usuarios/:id` | Consultar ficha pública. |
+| PATCH | `/api/usuarios/:id` | Editar campos parciales; password vacía conserva la anterior. |
+| PATCH | `/api/usuarios/:id/estado` | Asignar estado explícito, no alternarlo. |
+| DELETE | `/api/usuarios/:id` | Eliminar cuenta sin operaciones históricas. |
+
+Las respuestas individuales usan `{ ok, user }` y el listado `{ ok, usuarios,
+paginacion }`. Nunca incluyen contraseñas ni hashes. Mismas reglas de contraseña
+que auth: mínimo 8 caracteres, máximo 72 bytes. Correo único sin distinguir mayúsculas.
+El servidor protege al último administrador activo en edición, cambio de rol,
+desactivación y eliminación dentro de una transacción. No permite eliminar tu propia
+cuenta ni usuarios con ventas o movimientos; desactívalos para conservar auditoría.
+Cambiar contraseña, correo, rol o estado revoca las sesiones del usuario afectado;
+reactivar una cuenta requiere iniciar sesión de nuevo. Los conflictos responden 409.

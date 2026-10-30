@@ -21,6 +21,8 @@ const { crearVentaModel } = require('./models/venta.model');
 const { crearVentaService } = require('./services/venta.service');
 const { crearVentaController } = require('./controllers/venta.controller');
 const { crearVentaRoutes } = require('./routes/venta.routes');
+const { crearUsuarioController } = require('./controllers/usuario.controller');
+const { crearUsuarioRoutes } = require('./routes/usuario.routes');
 const { rutaNoEncontrada, manejarError } = require('./middlewares/error.middleware');
 
 function crearApp({ db, secret, frontendUrl = 'http://localhost:5173' }) {
@@ -53,6 +55,7 @@ function crearApp({ db, secret, frontendUrl = 'http://localhost:5173' }) {
   const ventas = crearVentaModel(db);
   const ventaService = crearVentaService({ ventas, productos, inventario, movimientos });
   app.use('/api/ventas', crearVentaRoutes({ controller: crearVentaController(ventaService), autenticar }));
+  app.use('/api/usuarios', crearUsuarioRoutes({ controller: crearUsuarioController(usuarioService), autenticar }));
   app.use(rutaNoEncontrada);
   app.use(manejarError);
   return app;
