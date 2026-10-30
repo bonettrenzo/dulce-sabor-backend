@@ -6,7 +6,7 @@ function filtrosExistencias(filtros) {
   const condiciones = ['1 = 1'];
   const valores = [];
   if (filtros.busqueda) {
-    condiciones.push('(instr(lower(nombre), lower(?)) > 0 OR instr(lower(sku), lower(?)) > 0)');
+    condiciones.push('(instr(normalizar(nombre), ?) > 0 OR instr(normalizar(sku), ?) > 0)');
     valores.push(filtros.busqueda, filtros.busqueda);
   }
   if (filtros.categoria) { condiciones.push('categoria = ?'); valores.push(filtros.categoria); }

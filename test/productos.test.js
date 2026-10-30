@@ -52,3 +52,10 @@ test('creaciones simultáneas reservan SKU diferentes', async () => {
   const respuestas = await Promise.all(Array.from({ length: 4 }, () => api.request('/api/productos', { method: 'POST', body: nuevo() })));
   assert.ok(respuestas.every(r => r.status === 201)); assert.equal(new Set(respuestas.map(r => r.body.producto.sku)).size, 4);
 });
+
+test('catálogo e inventario encuentran nombres con mayúsculas acentuadas igual que el frontend', async () => {
+  await api.request('/api/productos/p13', { method: 'PATCH', body: { nombre: 'ÁRBOL DE CANELA' } });
+  const busqueda = encodeURIComponent('árbol');
+  assert.equal((await api.request(`/api/productos?busqueda=${busqueda}`)).body.productos[0].id, 'p13');
+  assert.equal((await api.request(`/api/inventario?busqueda=${busqueda}`)).body.productos[0].id, 'p13');
+});

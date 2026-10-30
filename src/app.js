@@ -37,7 +37,7 @@ function crearApp({ db, secret, frontendUrl = 'http://localhost:5173' }) {
   const app = express();
   app.disable('x-powered-by');
   app.use(helmet());
-  app.use(cors({ origin: frontendUrl }));
+  app.use(cors({ origin: frontendUrl, exposedHeaders: ['Content-Disposition'] }));
   const productos = crearProductoModel(db);
   const productoService = crearProductoService({ productos });
   // Se monta más abajo, antes del parser global, para admitir imágenes solo en productos.

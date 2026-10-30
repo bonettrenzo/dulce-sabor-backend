@@ -239,12 +239,12 @@ Se mantiene la separación por capas: **ruta → middleware → controlador → 
 src/
   config/         Entorno, conexión y creación de tablas
   constants/      Motivos de inventario y límite de existencias
-  controllers/    Respuestas JSON de autenticación e inventario
-  services/       Reglas de autenticación, usuarios e inventario
+  controllers/    Peticiones HTTP y respuestas JSON de cada módulo
+  services/       Reglas de negocio de cada módulo
   models/         SQL de usuarios, sesiones, productos, inventario, ventas, gastos y reportes
-  routes/         Endpoints de autenticación e inventario
+  routes/         Endpoints y controles de acceso de cada módulo
   middlewares/    Autenticación, roles, límite de intentos y errores
-  validators/     Validación de autenticación y operaciones de inventario
+  validators/     Validación de cuerpos, filtros y rangos de fechas
   utils/          Errores HTTP, transacciones, fechas y paginación
   data/           Catálogo inicial de productos para desarrollo
   scripts/        Creación de administrador y carga del catálogo
@@ -253,6 +253,11 @@ src/
 test/
   auth.test.js
   inventario.test.js
+  productos.test.js
+  ventas.test.js
+  usuarios.test.js
+  reportes.test.js
+  persistencia.test.js
 ```
 
 Los controladores construyen las respuestas HTTP; los servicios aplican las reglas

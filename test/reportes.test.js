@@ -94,3 +94,10 @@ test('la comparación mensual usa el mismo tramo del mes anterior', async () => 
   assert.equal(r.resumenMes.ingresosAnterior, 2500); assert.equal(r.resumenMes.ingresos, 2500);
   assert.equal(r.resumenMes.comparacion, 0); assert.equal(r.resumenMes.periodoAnterior.hasta, corte.slice(0,10));
 });
+
+test('el navegador del frontend puede leer el nombre del archivo exportado', async () => {
+  const response = await api.request('/api/reportes/exportar', { headers: { Origin: 'http://localhost:5173' } });
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get('access-control-allow-origin'), 'http://localhost:5173');
+  assert.match(response.headers.get('access-control-expose-headers'), /Content-Disposition/i);
+});
