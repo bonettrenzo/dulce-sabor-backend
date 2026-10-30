@@ -1,7 +1,7 @@
 const { horaColombia } = require('../utils/fecha');
 function movimientoPublico(fila) {
   return {
-    id: `mov-${fila.id}`, referencia: `MOV-${String(fila.id).padStart(4, '0')}`,
+    id: `mov-${fila.id}`, ventaId: fila.venta_id == null ? null : String(fila.venta_id), referencia: `MOV-${String(fila.id).padStart(4, '0')}`,
     productoId: fila.producto_id, producto: fila.producto, sku: fila.sku,
     tipo: fila.tipo, cambio: fila.cambio, saldo: fila.saldo, stockAnterior: fila.stock_anterior,
     motivo: fila.motivo, responsableId: fila.responsable_id, responsable: fila.responsable,
@@ -20,11 +20,11 @@ function crearMovimientoModel(db) {
     crear(movimiento) {
       const resultado = db.prepare(`
         INSERT INTO movimientos_inventario
-          (producto_id, producto, sku, tipo, cambio, saldo, stock_anterior, motivo, responsable_id, responsable, fecha)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          (producto_id, producto, sku, tipo, cambio, saldo, stock_anterior, motivo, responsable_id, responsable, fecha, venta_id)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `).run(movimiento.productoId, movimiento.producto, movimiento.sku, movimiento.tipo,
         movimiento.cambio, movimiento.saldo, movimiento.stockAnterior, movimiento.motivo,
-        movimiento.responsableId, movimiento.responsable, movimiento.fecha);
+        movimiento.responsableId, movimiento.responsable, movimiento.fecha, movimiento.ventaId ?? null);
       return movimientoPublico(db.prepare('SELECT * FROM movimientos_inventario WHERE id = ?').get(resultado.lastInsertRowid));
     },
     contar(filtros) {

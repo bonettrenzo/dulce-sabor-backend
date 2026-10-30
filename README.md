@@ -303,3 +303,36 @@ Importes en pesos COP enteros, sin impuestos o recargos. Imagen obligatoria: URL
 HTTP/HTTPS, ruta `/productos/...` o data URL PNG/JPEG/WebP hasta 2 MiB, como FileReader
 del frontend. Las escrituras de productos admiten JSON hasta 3 MiB; las demás rutas
 conservan su límite de 16 KiB. Las validaciones responden 400, SKU duplicado 409.
+
+## Ventas y punto de venta
+
+`POST /api/ventas` admite administradores y cajeros autenticados:
+
+```json
+{"items":[{"id":"p3","cantidad":2}],"metodo":"efectivo","recibido":10000}
+```
+
+Tarjeta: `metodo: "tarjeta"`, sin `recibido` (o cero). El backend registra el método;
+la integración con una pasarela de pagos no forma parte de esta API. El servidor
+obtiene los precios del catálogo, suma precio por cantidad y valida efectivo y stock.
+Los campos opcionales `precio` y `nombre` de los ítems del carrito no determinan el
+comprobante: se utilizan los valores del servidor. Se agrupan IDs repetidos.
+La venta, detalles, descuento de stock y movimientos se guardan en una transacción.
+Cada detalle conserva nombre, SKU, precio y costo del momento de venta. Folio único
+`DS-0001...`, fecha UTC y hora de Colombia, cajero tomado de la sesión.
+
+Respuesta 201: `{ ok, venta, repetida: false }`. Usa la cabecera `Idempotency-Key`
+(8–128 letras, números, guiones o guiones bajos) al cobrar. Un reintento del mismo
+usuario con la misma clave y contenido devuelve 200, la venta original y
+`repetida: true`, sin descontar dos veces. Reutilizar la clave con otro contenido da
+409. La clave es opcional, pero sin ella cada petición es una venta nueva.
+
+`GET /api/ventas` lista con `busqueda` (folio), `metodo`, `cajeroId`, `desde`, `hasta`,
+`pagina`, `porPagina`. Sin fechas incluye todo el historial. Los cajeros solo consultan
+ventas propias aunque envíen otro cajeroId; tampoco reciben costos de producción.
+`GET /api/ventas/:id` devuelve `{ ok, venta }`; el ID es la cadena numérica de la venta.
+`GET /api/ventas/resumen` entrega cantidad, ingresos, ticket promedio y desglose por
+método, con los mismos filtros, por defecto hoy en Colombia. `GET /api/ventas/opciones`
+es administrativo y devuelve cajeros, métodos, sede y moneda. No hay rutas para
+modificar o eliminar ventas cobradas. Stock insuficiente da 409; pago inválido 400.
+Los movimientos de inventario originados por venta incluyen `ventaId`.
