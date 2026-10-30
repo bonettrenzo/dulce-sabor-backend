@@ -17,6 +17,10 @@ function filtrosMovimientos(filtros) {
 }
 function crearMovimientoModel(db) {
   return {
+    buscarPorId(id) {
+      const fila = db.prepare('SELECT * FROM movimientos_inventario WHERE id = ?').get(id);
+      return fila ? movimientoPublico(fila) : null;
+    },
     crear(movimiento) {
       const resultado = db.prepare(`
         INSERT INTO movimientos_inventario

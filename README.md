@@ -451,3 +451,15 @@ del backend y no cambian el repositorio `front`.
 Los porcentajes de reportes se entregan redondeados a dos decimales. Las pruebas
 cubren persistencia tras reinicio, migraciones, concurrencia de stock, rollback,
 idempotencia, permisos, último administrador, filtros y consistencia del balance.
+
+### Reintentos de movimientos de inventario
+
+`POST /api/inventario/movimientos` admite `Idempotency-Key` opcional (8–128 letras,
+números, guiones o guiones bajos). La clave se guarda por usuario, junto con el hash
+del cuerpo validado, dentro de la misma transacción del stock y movimiento. La misma
+clave y contenido devuelve 200, el movimiento original y `repetida: true`, sin volver
+a sumar una entrada. Reutilizar la clave con otro contenido devuelve 409. Una nueva
+operación con clave devuelve 201 y `repetida: false`; sin cabecera se conserva el
+contrato anterior. La existencia `producto` siempre representa el stock actual,
+incluso al recuperar un movimiento anterior. Esta migración agrega una tabla y no
+modifica los saldos ni movimientos existentes.

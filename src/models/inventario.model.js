@@ -19,6 +19,14 @@ function existenciaPublica(fila) {
 function crearInventarioModel(db) {
   return {
     transaccion(operacion) { return transaccion(db, operacion); },
+    buscarOperacion(usuarioId, clave) {
+      return db.prepare('SELECT solicitud_hash, movimiento_id FROM operaciones_inventario WHERE usuario_id = ? AND clave = ?')
+        .get(usuarioId, clave);
+    },
+    guardarOperacion({ usuarioId, clave, hash, movimientoId }) {
+      db.prepare('INSERT INTO operaciones_inventario (usuario_id, clave, solicitud_hash, movimiento_id) VALUES (?, ?, ?, ?)')
+        .run(usuarioId, clave, hash, movimientoId);
+    },
     contar(filtros) {
       const { where, valores } = filtrosExistencias(filtros);
       return db.prepare(`SELECT COUNT(*) AS total FROM productos WHERE ${where}`).get(...valores).total;

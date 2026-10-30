@@ -1,3 +1,4 @@
+const { createHash } = require('node:crypto');
 const { HttpError } = require('../utils/http-error');
 const { paginacion } = require('../utils/paginacion');
 const { MOTIVOS_ENTRADA, MOTIVOS_AJUSTE, MAX_STOCK } = require('../constants/inventario');
@@ -29,9 +30,21 @@ function crearInventarioService({ inventario, movimientos }) {
         paginacion: pagina, desde: filtros.desde, hasta: filtros.hasta,
       };
     },
-    registrarMovimiento(body, responsable) {
+    registrarMovimiento(body, responsable, clave) {
       const datos = validarMovimiento(body);
+      if (clave !== undefined && (typeof clave !== 'string' || !/^[A-Za-z0-9_-]{8,128}$/.test(clave))) {
+        throw new HttpError(400, 'Idempotency-Key debe tener entre 8 y 128 letras, números, guiones o guiones bajos.');
+      }
+      const { productoId, cantidad, tipo, motivo } = datos;
+      const hash = createHash('sha256').update(JSON.stringify({ productoId, cantidad, tipo, motivo })).digest('hex');
       return inventario.transaccion(() => {
+        // BEGIN IMMEDIATE serializa la consulta y el registro de la clave junto al stock.
+        const existente = clave === undefined ? null : inventario.buscarOperacion(responsable.id, clave);
+        if (existente) {
+          if (existente.solicitud_hash !== hash) throw new HttpError(409, 'La clave de idempotencia ya fue usada para otro movimiento.');
+          const movimiento = movimientos.buscarPorId(existente.movimiento_id);
+          return { movimiento, producto: inventario.buscarPorId(movimiento.productoId), repetida: true };
+        }
         const producto = inventario.buscarPorId(datos.productoId);
         if (!producto) throw new HttpError(404, 'Producto no encontrado.');
         const stock = datos.tipo === 'entrada' ? producto.stock + datos.cantidad : datos.cantidad;
@@ -43,7 +56,10 @@ function crearInventarioService({ inventario, movimientos }) {
           motivo: datos.motivo, responsableId: responsable.id, responsable: responsable.nombre,
           fecha: new Date().toISOString(),
         });
-        return { movimiento, producto: inventario.buscarPorId(producto.id) };
+        if (clave !== undefined) inventario.guardarOperacion({
+          usuarioId: responsable.id, clave, hash, movimientoId: movimiento.id.slice('mov-'.length),
+        });
+        return { movimiento, producto: inventario.buscarPorId(producto.id), ...(clave === undefined ? {} : { repetida: false }) };
       });
     },
   };

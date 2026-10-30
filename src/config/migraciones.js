@@ -40,4 +40,15 @@ function migrarGastos(db) {
     CREATE INDEX IF NOT EXISTS idx_gastos_fecha ON gastos(fecha, estado);
   `);
 }
-module.exports = { migrarVentas, migrarGastos };
+function migrarIdempotenciaInventario(db) {
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS operaciones_inventario (
+      usuario_id TEXT NOT NULL REFERENCES usuarios(id),
+      clave TEXT NOT NULL,
+      solicitud_hash TEXT NOT NULL,
+      movimiento_id INTEGER NOT NULL UNIQUE REFERENCES movimientos_inventario(id),
+      PRIMARY KEY (usuario_id, clave)
+    );
+  `);
+}
+module.exports = { migrarVentas, migrarGastos, migrarIdempotenciaInventario };

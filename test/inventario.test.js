@@ -10,9 +10,9 @@ const { crearApp } = require('../src/app');
 const { cargarProductos } = require('../src/scripts/seed-productos');
 const { crearMovimientoModel } = require('../src/models/movimiento.model');
 let db, server, base, adminToken, cajeroToken;
-async function request(path, { method = 'GET', body, token = adminToken } = {}) {
+async function request(path, { method = 'GET', body, token = adminToken, headers = {} } = {}) {
   const response = await fetch(`${base}/api/inventario${path}`, {
-    method, headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    method, headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}), ...headers },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
   return { status: response.status, body: await response.json() };
@@ -38,7 +38,7 @@ before(async () => {
   }
 });
 beforeEach(() => {
-  db.exec('DELETE FROM movimientos_inventario; DELETE FROM productos;');
+  db.exec('DELETE FROM operaciones_inventario; DELETE FROM movimientos_inventario; DELETE FROM productos;');
   cargarProductos(db);
 });
 after(async () => { await new Promise(resolve => server.close(resolve)); db.close(); });
@@ -226,4 +226,64 @@ test('agrega las tablas de inventario a una base de auth existente sin perder us
     assert.equal(cargarProductos(disco), 18);
     assert.equal(disco.prepare('SELECT COUNT(*) AS n FROM movimientos_inventario').get().n, 0);
   } finally { disco?.close(); rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('dos entradas simultáneas con la misma clave generan un solo movimiento', async () => {
+  const headers = { 'Idempotency-Key': 'entrada-reintento-123' };
+  const [a, b] = await Promise.all([
+    request('/movimientos', { method: 'POST', body: entrada(12), headers }),
+    request('/movimientos', { method: 'POST', body: entrada(12), headers }),
+  ]);
+  assert.deepEqual([a.status, b.status].sort((x, y) => x - y), [200, 201]);
+  assert.equal(a.body.movimiento.id, b.body.movimiento.id);
+  assert.deepEqual(a.body.movimiento, b.body.movimiento);
+  assert.equal([a.body.repetida, b.body.repetida].filter(Boolean).length, 1);
+  assert.equal(stock(), 15); assert.equal(totalMovimientos(), 1);
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM operaciones_inventario').get().n, 1);
+});
+test('reutilizar una clave con otro contenido da 409 y conserva el resultado original', async () => {
+  const headers = { 'Idempotency-Key': 'movimiento-original-123' };
+  const original = await request('/movimientos', { method: 'POST', body: entrada(2), headers });
+  assert.equal(original.status, 201); assert.equal(original.body.repetida, false);
+  assert.equal((await request('/movimientos', { method: 'POST', body: entrada(4), headers })).status, 409);
+  const repetida = await request('/movimientos', { method: 'POST', body: { ...entrada(2), motivo: ' Proveedor ' }, headers });
+  assert.equal(repetida.status, 200); assert.equal(repetida.body.repetida, true);
+  assert.deepEqual(repetida.body.movimiento, original.body.movimiento);
+  assert.equal(stock(), 5); assert.equal(totalMovimientos(), 1);
+});
+test('un fallo al registrar la clave revierte stock e historial y permite reintentar', async () => {
+  const headers = { 'Idempotency-Key': 'movimiento-rollback-123' };
+  db.exec("CREATE TRIGGER fallo_idempotencia BEFORE INSERT ON operaciones_inventario BEGIN SELECT RAISE(ABORT, 'fallo idempotencia simulado'); END;");
+  try {
+    assert.equal((await request('/movimientos', { method: 'POST', body: entrada(), headers })).status, 500);
+    assert.equal(stock(), 3); assert.equal(totalMovimientos(), 0);
+    assert.equal(db.prepare('SELECT COUNT(*) AS n FROM operaciones_inventario').get().n, 0);
+  } finally { db.exec('DROP TRIGGER fallo_idempotencia'); }
+  assert.equal((await request('/movimientos', { method: 'POST', body: entrada(), headers })).status, 201);
+  assert.equal((await request('/movimientos', { method: 'POST', body: entrada(), headers })).status, 200);
+  assert.equal(stock(), 5); assert.equal(totalMovimientos(), 1);
+});
+test('valida el formato de clave y conserva el contrato para clientes sin clave', async () => {
+  for (const clave of ['corta', 'clave con espacios', 'a'.repeat(129)]) {
+    assert.equal((await request('/movimientos', { method: 'POST', body: entrada(), headers: { 'Idempotency-Key': clave } })).status, 400);
+  }
+  assert.equal(stock(), 3); assert.equal(totalMovimientos(), 0);
+  const a = await request('/movimientos', { method: 'POST', body: entrada() });
+  const b = await request('/movimientos', { method: 'POST', body: entrada() });
+  assert.equal(a.status, 201); assert.equal(b.status, 201);
+  assert.equal(a.body.repetida, undefined); assert.equal(b.body.repetida, undefined);
+  assert.notEqual(a.body.movimiento.id, b.body.movimiento.id);
+  assert.equal(stock(), 7); assert.equal(db.prepare('SELECT COUNT(*) AS n FROM operaciones_inventario').get().n, 0);
+});
+test('la misma clave pertenece a cada usuario y no comparte resultados entre administradores', async () => {
+  const headers = { 'Idempotency-Key': 'clave-compartida-123' };
+  db.prepare("UPDATE usuarios SET rol = 'administrador' WHERE id = 'cajero'").run();
+  try {
+    const a = await request('/movimientos', { method: 'POST', body: entrada(), headers });
+    const b = await request('/movimientos', { method: 'POST', body: entrada(), headers, token: cajeroToken });
+    assert.equal(a.status, 201); assert.equal(b.status, 201);
+    assert.notEqual(a.body.movimiento.id, b.body.movimiento.id);
+    assert.equal(a.body.movimiento.responsableId, 'admin'); assert.equal(b.body.movimiento.responsableId, 'cajero');
+    assert.equal(stock(), 7); assert.equal(totalMovimientos(), 2);
+  } finally { db.prepare("UPDATE usuarios SET rol = 'cajero' WHERE id = 'cajero'").run(); }
 });
