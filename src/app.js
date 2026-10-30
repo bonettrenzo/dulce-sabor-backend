@@ -13,6 +13,10 @@ const { crearMovimientoModel } = require('./models/movimiento.model');
 const { crearInventarioService } = require('./services/inventario.service');
 const { crearInventarioController } = require('./controllers/inventario.controller');
 const { crearInventarioRoutes } = require('./routes/inventario.routes');
+const { crearProductoModel } = require('./models/producto.model');
+const { crearProductoService } = require('./services/producto.service');
+const { crearProductoController } = require('./controllers/producto.controller');
+const { crearProductoRoutes } = require('./routes/producto.routes');
 const { rutaNoEncontrada, manejarError } = require('./middlewares/error.middleware');
 
 function crearApp({ db, secret, frontendUrl = 'http://localhost:5173' }) {
@@ -20,7 +24,9 @@ function crearApp({ db, secret, frontendUrl = 'http://localhost:5173' }) {
   app.disable('x-powered-by');
   app.use(helmet());
   app.use(cors({ origin: frontendUrl }));
-  app.use(express.json({ limit: '16kb' }));
+  const productos = crearProductoModel(db);
+  const productoService = crearProductoService({ productos });
+  // Se monta más abajo, antes del parser global, para admitir imágenes solo en productos.
 
   // Las dependencias se conectan aquí; los modelos comparten la misma base.
   const usuarios = crearUsuarioModel(db);
@@ -30,6 +36,9 @@ function crearApp({ db, secret, frontendUrl = 'http://localhost:5173' }) {
   const controller = crearAuthController({ authService, usuarioService });
   const autenticar = crearAutenticar(authService);
 
+  const productoController = crearProductoController(productoService);
+  app.use('/api/productos', crearProductoRoutes({ controller: productoController, autenticar }));
+  app.use(express.json({ limit: '16kb' }));
   app.get('/api/health', (req, res) => res.json({ ok: true }));
   app.use('/api/auth', crearAuthRoutes({ controller, autenticar }));
   const inventario = crearInventarioModel(db);

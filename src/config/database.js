@@ -5,6 +5,7 @@ const { dirname, resolve } = require('node:path');
 function abrirDb(filename) {
   if (filename !== ':memory:') mkdirSync(dirname(resolve(filename)), { recursive: true });
   const db = new DatabaseSync(filename);
+  db.function('normalizar', { deterministic: true }, valor => String(valor).toLowerCase());
   db.exec(`
     PRAGMA foreign_keys = ON;
     PRAGMA busy_timeout = 5000;

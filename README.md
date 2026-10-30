@@ -277,3 +277,29 @@ Referencias: [Express](https://expressjs.com/en/guide/routing/),
 [SQLite de Node](https://nodejs.org/api/sqlite.html),
 [jsonwebtoken](https://github.com/auth0/node-jsonwebtoken) y
 [bcryptjs](https://github.com/dcodeIO/bcrypt.js).
+
+## Productos
+
+`GET /api/productos` y `GET /api/productos/:id` requieren sesión. El cajero solo ve
+activos y no recibe `coste`. Filtros: `busqueda`, `categoria`, `estado`, `pagina`,
+`porPagina`. `GET /api/productos/opciones` devuelve categorías y estados.
+
+Solo administrador: `POST /api/productos`, `PATCH /api/productos/:id`,
+`PATCH /api/productos/:id/estado` con `{ "estado": "Inactivo" }` y
+`DELETE /api/productos/:id` (baja lógica, conserva historial).
+
+Ejemplo de creación:
+
+```json
+{"nombre":"Pan integral","categoria":"Pan dulce","precio":3000,"coste":1400,"stockMinimo":3,"estado":"Activo","imagen":"/productos/Pan.png"}
+```
+
+Respuesta `{ ok, producto }`; el producto comienza con stock cero. No se admite
+editar stock por estas rutas: usa inventario. SKU opcional, único y normalizado;
+si se omite se reserva dentro de una transacción. `GET /api/productos/siguiente-sku?categoria=Pan%20dulce`
+es una sugerencia para el formulario, no una reserva. PATCH admite campos parciales.
+Las categorías conservan los nombres del frontend, incluido `Saldados`.
+Importes en pesos COP enteros, sin impuestos o recargos. Imagen obligatoria: URL
+HTTP/HTTPS, ruta `/productos/...` o data URL PNG/JPEG/WebP hasta 2 MiB, como FileReader
+del frontend. Las escrituras de productos admiten JSON hasta 3 MiB; las demás rutas
+conservan su límite de 16 KiB. Las validaciones responden 400, SKU duplicado 409.
