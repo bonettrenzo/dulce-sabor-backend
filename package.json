@@ -2,7 +2,7 @@
   "name": "dulce-sabor-backend",
   "version": "1.0.0",
   "private": true,
-  "description": "API de Dulce Sabor: autenticación e inventario",
+  "description": "API de Dulce Sabor: autenticación, productos, inventario, ventas, usuarios y reportes",
   "type": "commonjs",
   "main": "src/server.js",
   "engines": {

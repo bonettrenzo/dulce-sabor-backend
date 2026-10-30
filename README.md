@@ -1,6 +1,6 @@
 # Dulce Sabor — Backend
 
-API con autenticación e inventario usando Node.js, Express, SQLite, bcrypt y JWT.
+API de productos, inventario, ventas, usuarios, gastos y reportes con autenticación usando Node.js, Express, SQLite, bcrypt y JWT.
 El frontend se conectará en una entrega posterior.
 
 ## Preparación
@@ -241,7 +241,7 @@ src/
   constants/      Motivos de inventario y límite de existencias
   controllers/    Respuestas JSON de autenticación e inventario
   services/       Reglas de autenticación, usuarios e inventario
-  models/         SQL de usuarios, sesiones, productos, existencias y movimientos
+  models/         SQL de usuarios, sesiones, productos, inventario, ventas, gastos y reportes
   routes/         Endpoints de autenticación e inventario
   middlewares/    Autenticación, roles, límite de intentos y errores
   validators/     Validación de autenticación y operaciones de inventario
@@ -260,15 +260,17 @@ y coordinan las operaciones; los modelos concentran las consultas SQL. `app.js`
 conecta las dependencias y permite usar bases temporales en las pruebas.
 `autorizarRoles` está en `middlewares/auth.middleware.js`.
 
-Quedan para próximas entregas el CRUD de productos, ventas, gestión de usuarios,
-recuperación de contraseña, renovación de tokens y conexión del frontend.
+Están implementados autenticación, productos, inventario, ventas, usuarios, gastos
+y reportes. La conexión del frontend se realizará por separado. Recuperación de
+contraseña y renovación automática de tokens no tienen flujo en el frontend actual
+y no se incluyen en esta entrega.
 
 ## Verificación y commit
 
 ```bash
 npm test
 git add .
-git commit -m "feat(inventario): agregar existencias, alertas y movimientos"
+git commit -m "feat: completar módulo con sus pruebas"
 ```
 
 Las pruebas usan una base en memoria o temporal; no alteran los datos de desarrollo.
@@ -360,3 +362,87 @@ desactivación y eliminación dentro de una transacción. No permite eliminar tu
 cuenta ni usuarios con ventas o movimientos; desactívalos para conservar auditoría.
 Cambiar contraseña, correo, rol o estado revoca las sesiones del usuario afectado;
 reactivar una cuenta requiere iniciar sesión de nuevo. Los conflictos responden 409.
+
+## Gastos operativos
+
+Solo administradores. `GET /api/gastos` filtra por `desde`, `hasta`, `categoria`,
+`estado` (`Registrado` por defecto, `Anulado`, `todos`), `busqueda`, `pagina` y
+`porPagina`. `GET /api/gastos/:id` consulta el registro.
+
+`POST /api/gastos`:
+
+```json
+{"concepto":"Servicio de energía","categoria":"Servicios","importe":50000,"fecha":"2026-10-29"}
+```
+
+`fecha` es el día contable en Colombia y por defecto hoy; `categoria` por defecto
+General. Importe entero COP positivo, responsable tomado de la sesión, fecha de
+creación UTC. Los gastos no se editan ni eliminan: `POST /api/gastos/:id/anulacion`
+con `{ "motivo": "Registro duplicado" }` conserva el asiento y registra quién,
+cuándo y por qué lo anuló. Repetir la anulación devuelve 409. Puedes registrar un
+nuevo gasto correcto. Usuarios que registraron o anularon gastos no se eliminan.
+
+## Reportes y resumen administrativo
+
+Solo administradores:
+
+| Método | Ruta | Uso |
+| --- | --- | --- |
+| GET | `/api/reportes/ventas` | Resumen, balance, serie diaria y desgloses. |
+| GET | `/api/reportes/balance` | Balance del rango. |
+| GET | `/api/reportes/resumen` | Dashboard: día, mes, comparación, semana, alertas y últimas ventas. |
+| GET | `/api/reportes/exportar` | Descargar el reporte filtrado en CSV UTF-8. |
+
+Filtros de ventas, balance y exportación: `desde`, `hasta`, `cajeroId`, `metodo`,
+`busqueda` por folio. Por defecto los últimos 7 días en Colombia, incluidos hoy y
+días sin ventas. Una sola fecha consulta ese día. Rango máximo de 366 días.
+El CSV incluye serie, balance, métodos, cajeros y productos, usa punto y coma,
+escapa comillas y neutraliza fórmulas procedentes de nombres. El frontend puede
+seguir usando su impresión para PDF.
+
+`/ventas` responde `{ ok, desde, hasta, zonaHoraria, resumen, balance, serie,
+porMetodo, porCajero, topProductos }`. Todos los desgloses aplican los mismos
+filtros al mismo conjunto de ventas persistidas, sin sumar ingresos de sesión.
+`serie` incluye `fecha`, `ventas`, `ingresos`, `costoProductosVendidos`, `valor`
+e `etiqueta`, compatibles con el gráfico. El top incluye hasta 8 productos por
+ingresos; cada fila tiene ID, nombre, cantidad e ingresos. Los nombres agrupados
+por producto y cajero usan sus fichas actuales; los comprobantes conservan sus
+nombres históricos.
+
+El balance usa costos guardados al vender y gastos registrados sin anular. Incluye
+ingresos, costoProductosVendidos, gastosOperativos, utilidadBruta, margenBruto,
+utilidad y margen. Utilidad bruta = ingresos - costo; utilidad = utilidad bruta -
+gastos. Si no hay ingresos, el margen es cero. Sin registros no se inventan valores.
+
+**Filtros parciales:** los gastos generales no se asignan a un cajero, un método o
+un folio. Si se usa alguno de estos filtros, `gastosAsignados` es false y
+`gastosOperativos`, `utilidad` y `margen` son null. Se sigue devolviendo utilidad
+bruta y `gastosDelPeriodo` como contexto. El frontend debe presentar utilidad bruta
+en esa vista, sin convertir null en una utilidad neta calculada.
+
+`/resumen` obtiene la fecha actual de America/Bogota; devuelve `resumenDia`,
+`resumenMes`, `serieSemanal`, `balanceMes`, `inventario`, `alertas`, `ultimasVentas`,
+moneda y sede. La comparación mensual usa el mismo tramo del mes anterior y recorta
+al último día de ese mes cuando hace falta. Si el mes anterior no tiene ingresos y
+el actual sí, `comparacion` es null; si ambos son cero, vale cero. Las agregaciones de
+cada reporte y del dashboard se leen dentro de una transacción para mantener una
+instantánea coherente.
+
+## Conectar el frontend
+
+Usar `VITE_API_URL=http://localhost:3000/api` y sustituir los mocks desde sus
+servicios. Enviar `Authorization: Bearer <TOKEN>` y respetar errores JSON del servidor.
+El frontend actual sigue usando localStorage: estos commits completan los módulos
+del backend y no cambian el repositorio `front`.
+
+- Auth: conservar token y usuario; validar sesión con `/auth/me`; logout llama al servidor.
+- Productos: consultar `/productos`; crear fichas con stock cero y generar stock desde inventario.
+- POS: enviar IDs y cantidades a `/ventas`; usar el comprobante del servidor. Generar
+  una clave de idempotencia por intento de venta y reutilizarla solo en reintentos.
+- Inventario: usar mínimos, estados, opciones e historial de la API; responsable de sesión.
+- Usuarios: conservar la contraseña al omitirla o enviarla vacía; manejar los 409 de protección.
+- Reportes: reemplazar constantes y estimaciones por `/reportes`; mostrar null como dato no aplicable.
+
+Los porcentajes de reportes se entregan redondeados a dos decimales. Las pruebas
+cubren persistencia tras reinicio, migraciones, concurrencia de stock, rollback,
+idempotencia, permisos, último administrador, filtros y consistencia del balance.

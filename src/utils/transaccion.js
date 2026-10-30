@@ -1,6 +1,6 @@
 // La operación debe ser síncrona: el bloqueo cubre lectura, stock e historial.
-function transaccion(db, operacion) {
-  db.exec('BEGIN IMMEDIATE');
+function transaccion(db, operacion, lectura = false) {
+  db.exec(lectura ? 'BEGIN' : 'BEGIN IMMEDIATE');
   try {
     const resultado = operacion();
     db.exec('COMMIT');

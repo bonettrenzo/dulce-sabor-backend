@@ -4,8 +4,8 @@ const bcrypt = require('bcryptjs');
 const { abrirDb } = require('../src/config/database');
 const { crearApp } = require('../src/app');
 const { cargarProductos } = require('../src/scripts/seed-productos');
-async function fixture() {
-  const db = abrirDb(':memory:');
+async function fixture({ dbPath = ':memory:' } = {}) {
+  const db = abrirDb(dbPath);
   cargarProductos(db);
   const secret = 'secreto-de-pruebas-integracion-modulos-123456';
   const hash = bcrypt.hashSync('ClavePrueba123', 4);

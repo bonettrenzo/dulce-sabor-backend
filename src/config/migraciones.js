@@ -27,4 +27,17 @@ function migrarVentas(db) {
     if (!columnas.some(columna => columna.name === 'venta_id')) db.exec('ALTER TABLE movimientos_inventario ADD COLUMN venta_id INTEGER REFERENCES ventas(id)');
   });
 }
-module.exports = { migrarVentas };
+function migrarGastos(db) {
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS gastos (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, concepto TEXT NOT NULL, categoria TEXT NOT NULL,
+      importe INTEGER NOT NULL CHECK (typeof(importe) = 'integer' AND importe > 0), fecha TEXT NOT NULL,
+      responsable_id TEXT NOT NULL REFERENCES usuarios(id), responsable TEXT NOT NULL, creado TEXT NOT NULL,
+      estado TEXT NOT NULL DEFAULT 'Registrado' CHECK (estado IN ('Registrado', 'Anulado')),
+      motivo_anulacion TEXT, anulado_por TEXT REFERENCES usuarios(id), anulado_en TEXT,
+      CHECK (estado = 'Registrado' OR (motivo_anulacion IS NOT NULL AND anulado_por IS NOT NULL AND anulado_en IS NOT NULL))
+    );
+    CREATE INDEX IF NOT EXISTS idx_gastos_fecha ON gastos(fecha, estado);
+  `);
+}
+module.exports = { migrarVentas, migrarGastos };

@@ -23,6 +23,14 @@ const { crearVentaController } = require('./controllers/venta.controller');
 const { crearVentaRoutes } = require('./routes/venta.routes');
 const { crearUsuarioController } = require('./controllers/usuario.controller');
 const { crearUsuarioRoutes } = require('./routes/usuario.routes');
+const { crearGastoModel } = require('./models/gasto.model');
+const { crearGastoService } = require('./services/gasto.service');
+const { crearGastoController } = require('./controllers/gasto.controller');
+const { crearGastoRoutes } = require('./routes/gasto.routes');
+const { crearReporteModel } = require('./models/reporte.model');
+const { crearReporteService } = require('./services/reporte.service');
+const { crearReporteController } = require('./controllers/reporte.controller');
+const { crearReporteRoutes } = require('./routes/reporte.routes');
 const { rutaNoEncontrada, manejarError } = require('./middlewares/error.middleware');
 
 function crearApp({ db, secret, frontendUrl = 'http://localhost:5173' }) {
@@ -56,6 +64,12 @@ function crearApp({ db, secret, frontendUrl = 'http://localhost:5173' }) {
   const ventaService = crearVentaService({ ventas, productos, inventario, movimientos });
   app.use('/api/ventas', crearVentaRoutes({ controller: crearVentaController(ventaService), autenticar }));
   app.use('/api/usuarios', crearUsuarioRoutes({ controller: crearUsuarioController(usuarioService), autenticar }));
+  const gastos = crearGastoModel(db);
+  const gastoService = crearGastoService({ gastos });
+  app.use('/api/gastos', crearGastoRoutes({ controller: crearGastoController(gastoService), autenticar }));
+  const reportes = crearReporteModel(db);
+  const reporteService = crearReporteService({ reportes, inventario, ventas });
+  app.use('/api/reportes', crearReporteRoutes({ controller: crearReporteController(reporteService), autenticar }));
   app.use(rutaNoEncontrada);
   app.use(manejarError);
   return app;

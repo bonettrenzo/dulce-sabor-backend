@@ -19,7 +19,7 @@ function crearUsuarioModel(db) {
     },
     revocarSesiones(id) { db.prepare('DELETE FROM sesiones WHERE usuario_id = ?').run(id); },
     eliminar(id) { db.prepare('DELETE FROM usuarios WHERE id = ?').run(id); },
-    tieneHistorial(id) { return Boolean(db.prepare('SELECT EXISTS(SELECT 1 FROM ventas WHERE cajero_id = ?) OR EXISTS(SELECT 1 FROM movimientos_inventario WHERE responsable_id = ?) AS tiene').get(id, id).tiene); },
+    tieneHistorial(id) { return Boolean(db.prepare('SELECT EXISTS(SELECT 1 FROM ventas WHERE cajero_id = ?) OR EXISTS(SELECT 1 FROM movimientos_inventario WHERE responsable_id = ?) OR EXISTS(SELECT 1 FROM gastos WHERE responsable_id = ? OR anulado_por = ?) AS tiene').get(id, id, id, id).tiene); },
     contar(filtros) { const { where, valores } = condiciones(filtros); return db.prepare(`SELECT COUNT(*) AS total FROM usuarios WHERE ${where}`).get(...valores).total; },
     listar(filtros, limite, offset) { const { where, valores } = condiciones(filtros); return db.prepare(`SELECT * FROM usuarios WHERE ${where} ORDER BY creado DESC, id LIMIT ? OFFSET ?`).all(...valores, limite, offset); },
     resumen() { return db.prepare(`SELECT COUNT(*) AS total, COALESCE(SUM(estado = 'Activo'), 0) AS activos, COALESCE(SUM(estado = 'Inactivo'), 0) AS inactivos,

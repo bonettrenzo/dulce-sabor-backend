@@ -1,7 +1,7 @@
 const { DatabaseSync } = require('node:sqlite');
 const { mkdirSync } = require('node:fs');
 const { dirname, resolve } = require('node:path');
-const { migrarVentas } = require('./migraciones');
+const { migrarVentas, migrarGastos } = require('./migraciones');
 
 function abrirDb(filename) {
   if (filename !== ':memory:') mkdirSync(dirname(resolve(filename)), { recursive: true });
@@ -56,6 +56,7 @@ function abrirDb(filename) {
     );
   `);
   migrarVentas(db);
+  migrarGastos(db);
   return db;
 }
 
