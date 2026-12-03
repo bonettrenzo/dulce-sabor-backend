@@ -16,5 +16,3 @@ services:
         value: /app/data/dulcesabor.sqlite
       - key: JWT_SECRET
         generateValue: true
-      - key: FRONTEND_URL
-        sync: false

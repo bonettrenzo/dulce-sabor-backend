@@ -27,8 +27,8 @@ El comando de administrador no cambia cuentas existentes. Una vez creado,
 puedes quitar sus credenciales de `.env`. No hay usuarios ni contraseñas predeterminados.
 
 La API escucha en `http://localhost:3000/api`. Los datos persisten en
-`data/dulcesabor.sqlite`, excluido de Git. `DB_PATH`, `PORT` y `FRONTEND_URL`
-se pueden configurar en `.env`. `npm start` ejecuta sin modo observación.
+`data/dulcesabor.sqlite`, excluido de Git. `DB_PATH` y `PORT` se pueden configurar
+en `.env`. `npm start` ejecuta sin modo observación.
 
 ## Despliegue en Render
 
@@ -41,7 +41,9 @@ de 1 GB en `/app/data`.
 | `PORT` | `10000`, configurado en el Blueprint. |
 | `DB_PATH` | `/app/data/dulcesabor.sqlite`, configurado en el Blueprint. |
 | `JWT_SECRET` | Render lo genera automáticamente con el Blueprint. Si creas el servicio manualmente, genera un secreto con `openssl rand -hex 32` y guárdalo en Render. |
-| `FRONTEND_URL` | El origen HTTPS que muestra Render para el frontend, sin ruta, `/api` ni barra final. Para probar temporalmente desde Vite local, puedes usar `http://localhost:5173` y reemplazarlo cuando publiques el frontend. |
+
+La API permite peticiones desde cualquier origen con `Access-Control-Allow-Origin: *`.
+Las rutas protegidas requieren un token de sesión en `Authorization`.
 
 La API responde en `/api/health`. Para cargar el catálogo inicial, ejecuta
 `npm run seed:productos` en la Shell del servicio en ejecución. Para crear el

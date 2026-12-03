@@ -33,11 +33,11 @@ const { crearReporteController } = require('./controllers/reporte.controller');
 const { crearReporteRoutes } = require('./routes/reporte.routes');
 const { rutaNoEncontrada, manejarError } = require('./middlewares/error.middleware');
 
-function crearApp({ db, secret, frontendUrl = 'http://localhost:5173' }) {
+function crearApp({ db, secret }) {
   const app = express();
   app.disable('x-powered-by');
   app.use(helmet());
-  app.use(cors({ origin: frontendUrl, exposedHeaders: ['Content-Disposition'] }));
+  app.use(cors({ origin: '*', exposedHeaders: ['Content-Disposition'] }));
   const productos = crearProductoModel(db);
   const productoService = crearProductoService({ productos });
   // Se monta más abajo, antes del parser global, para admitir imágenes solo en productos.

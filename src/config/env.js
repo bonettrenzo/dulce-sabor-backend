@@ -10,7 +10,6 @@ function cargarConfig(env = process.env) {
   return {
     port,
     secret,
-    frontendUrl: env.FRONTEND_URL || 'http://localhost:5173',
     dbPath: env.DB_PATH || './data/dulcesabor.sqlite',
   };
 }
