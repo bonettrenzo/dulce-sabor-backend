@@ -1,4 +1,4 @@
-function validarCredenciales(body, registro = false, minimoPassword = 8) {
+function validarCredenciales(body, registro = false, minimoPassword = registro ? 8 : 4) {
 
   if (!body || typeof body !== 'object' || Array.isArray(body)) return 'Envía un objeto JSON.';
 

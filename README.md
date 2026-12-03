@@ -128,6 +128,8 @@ Contraseña: al menos 8 caracteres y máximo 72 bytes, sin recortarla ni modific
 
 ### Inicio de sesión
 
+El inicio de sesión acepta contraseñas de al menos 4 caracteres y hasta 72 bytes.
+
 ```bash
 curl -i http://localhost:3000/api/auth/login \
   -H 'Content-Type: application/json' \

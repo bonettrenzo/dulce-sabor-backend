@@ -20,7 +20,7 @@ async function iniciar() {
       }, { demo });
     }
 
-    const app = crearApp({ ...config, db, demo });
+    const app = crearApp({ ...config, db });
     const server = app.listen(config.port, () => console.log(`API disponible en http://localhost:${config.port}/api`));
     for (const signal of ['SIGINT', 'SIGTERM']) {
       process.once(signal, () => server.close(() => { db.close(); process.exit(0); }));

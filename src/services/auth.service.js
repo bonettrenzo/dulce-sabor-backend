@@ -8,15 +8,14 @@ const { HttpError } = require('../utils/http-error');
 const DURACION = 60 * 60;
 const OPCIONES_JWT = { issuer: 'dulce-sabor-api', audience: 'dulce-sabor-front' };
 
-function crearAuthService({ usuarios, sesiones, secret, demo }) {
+function crearAuthService({ usuarios, sesiones, secret }) {
   // Compara contraseñas incluso cuando el correo no existe.
   const hashFicticio = bcrypt.hashSync(randomUUID(), 12);
 
   return {
     async login(datos) {
 
-      const esCuentaDemo = demo && typeof datos?.email === 'string' && datos.email.trim().toLowerCase() === 'admin@admin.com';
-      const error = validarCredenciales(datos, false, esCuentaDemo ? 4 : undefined);
+      const error = validarCredenciales(datos);
 
       if (error) throw new HttpError(400, error);
 
