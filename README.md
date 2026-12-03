@@ -34,11 +34,16 @@ se pueden configurar en `.env`. `npm start` ejecuta sin modo observación.
 
 Crea un **Blueprint** en Render y selecciona el repositorio. `render.yaml`
 configura un servicio Docker en el plan de pago Starter con un disco persistente
-de 1 GB en `/app/data`. Render genera `JWT_SECRET` y pide `FRONTEND_URL` al crear
-el servicio. Introduce el origen HTTPS del frontend, sin ruta ni barra final.
+de 1 GB en `/app/data`.
 
-La API usa el `PORT` de Render y responde en `/api/health`. SQLite guarda los datos
-en `/app/data/dulcesabor.sqlite`. Para cargar el catálogo inicial, ejecuta
+| Variable | Valor en Render |
+| --- | --- |
+| `PORT` | `10000`, configurado en el Blueprint. |
+| `DB_PATH` | `/app/data/dulcesabor.sqlite`, configurado en el Blueprint. |
+| `JWT_SECRET` | Render lo genera automáticamente con el Blueprint. Si creas el servicio manualmente, genera un secreto con `openssl rand -hex 32` y guárdalo en Render. |
+| `FRONTEND_URL` | El origen HTTPS que muestra Render para el frontend, sin ruta, `/api` ni barra final. Para probar temporalmente desde Vite local, puedes usar `http://localhost:5173` y reemplazarlo cuando publiques el frontend. |
+
+La API responde en `/api/health`. Para cargar el catálogo inicial, ejecuta
 `npm run seed:productos` en la Shell del servicio en ejecución. Para crear el
 primer administrador, define `ADMIN_NOMBRE`, `ADMIN_EMAIL` y `ADMIN_PASSWORD`
 en la sesión de Shell y ejecuta `npm run crear-admin`.
