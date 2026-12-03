@@ -33,7 +33,7 @@ const { crearReporteController } = require('./controllers/reporte.controller');
 const { crearReporteRoutes } = require('./routes/reporte.routes');
 const { rutaNoEncontrada, manejarError } = require('./middlewares/error.middleware');
 
-function crearApp({ db, secret, frontendUrl = 'http://localhost:5173' }) {
+function crearApp({ db, secret, frontendUrl = 'http://localhost:5173', demo = false }) {
   const app = express();
   app.disable('x-powered-by');
   app.use(helmet());
@@ -46,7 +46,7 @@ function crearApp({ db, secret, frontendUrl = 'http://localhost:5173' }) {
   const usuarios = crearUsuarioModel(db);
   const sesiones = crearSesionModel(db);
   const usuarioService = crearUsuarioService({ usuarios });
-  const authService = crearAuthService({ usuarios, sesiones, secret });
+  const authService = crearAuthService({ usuarios, sesiones, secret, demo });
   const controller = crearAuthController({ authService, usuarioService });
   const autenticar = crearAutenticar(authService);
 

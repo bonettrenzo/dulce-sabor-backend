@@ -59,7 +59,16 @@ docker run --rm --env-file .env -e PORT=10000 \
 
 En otra terminal, comprueba la respuesta con `curl http://localhost:10000/api/health`.
 
-### Crear el primer administrador sin Shell
+### Administrador para la demo de la universidad
+
+En el servicio de demostración de Render, configura **Docker Command** como
+`node src/server.js --demo` y despliega. En una base sin administrador activo,
+este modo crea `admin@admin.com` con contraseña `admin` antes de iniciar la API.
+Una base con un administrador activo conserva sus cuentas. Este acceso es
+público y debe usarse solo con datos de demostración. Para quitarlo al terminar,
+borra el Docker Command y cambia la contraseña de la cuenta si conservas la base.
+
+### Crear el primer administrador fuera del modo demo
 
 En **Environment** del backend en Render, define `BOOTSTRAP_ADMIN_PASSWORD` con
 una contraseña de al menos 8 caracteres y hasta 72 bytes. Guarda y despliega.
