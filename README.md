@@ -59,6 +59,19 @@ docker run --rm --env-file .env -e PORT=10000 \
 
 En otra terminal, comprueba la respuesta con `curl http://localhost:10000/api/health`.
 
+### Crear el primer administrador sin Shell
+
+En **Environment** del backend en Render, define `BOOTSTRAP_ADMIN_PASSWORD` con
+una contraseña de al menos 8 caracteres y hasta 72 bytes. Guarda y despliega.
+Si la base carece de un administrador activo, la API crea `admin@admin.com`
+antes de empezar a aceptar peticiones. Puedes definir `BOOTSTRAP_ADMIN_EMAIL`
+para usar otro correo. Si ya tienes un administrador activo, el arranque
+conserva esa cuenta y su contraseña.
+
+En Render Free, la base SQLite local se pierde al suspender, reiniciar o
+redesplegar el servicio. Mientras mantengas las variables de arranque, la API
+recreará la cuenta inicial cuando tenga que crear una base nueva.
+
 ### Cambiar el correo o la contraseña de un administrador
 
 Si tienes acceso a una sesión de administrador, edita la cuenta desde Usuarios.

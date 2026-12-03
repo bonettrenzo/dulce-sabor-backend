@@ -12,12 +12,14 @@ function crearUsuarioService({ usuarios }) {
     const actual = usuarios.buscarPorId(actor.id);
     if (!actual || actual.estado !== 'Activo' || actual.rol !== 'administrador') throw new HttpError(403, 'No tienes permiso para esta acción.');
   }
-  async function crearCuenta(datos, rol, estado = 'Activo', actor) {
+  async function crearCuenta(datos, rol, estado = 'Activo', { actor, soloInicial = false } = {}) {
+    if (soloInicial && usuarios.contarAdministradoresActivos() > 0) return null;
     const error = validarCredenciales(datos, true);
     if (error) throw new HttpError(400, error);
     const passwordHash = await bcrypt.hash(datos.password, 12);
     return usuarios.transaccion(() => {
       if (actor) exigirAdministrador(actor);
+      if (soloInicial && usuarios.contarAdministradoresActivos() > 0) return null;
       const usuario = usuarios.crear({ id: randomUUID(), nombre: datos.nombre.trim(), email: datos.email.trim().toLowerCase(),
         passwordHash, rol, estado, creado: new Date().toISOString() });
       if (!usuario) throw new HttpError(409, 'El correo ya está registrado.');
@@ -41,7 +43,8 @@ function crearUsuarioService({ usuarios }) {
       return crearCuenta(datos, 'cajero');
     },
     crearAdministrador(datos) { return crearCuenta(datos, 'administrador'); },
-    crearDesdeAdmin(body, actor) { const datos = validarUsuario(body); return crearCuenta(datos, datos.rol, datos.estado, actor); },
+    crearAdministradorInicial(datos) { return crearCuenta(datos, 'administrador', 'Activo', { soloInicial: true }); },
+    crearDesdeAdmin(body, actor) { const datos = validarUsuario(body); return crearCuenta(datos, datos.rol, datos.estado, { actor }); },
     obtener(id) { return usuarioPublico(buscar(id)); },
     listar(query) {
       const filtros = filtrosUsuarios(query); const pagina = paginacion(usuarios.contar(filtros), filtros.pagina, filtros.porPagina);
