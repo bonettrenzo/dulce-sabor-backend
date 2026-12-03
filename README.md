@@ -30,6 +30,30 @@ La API escucha en `http://localhost:3000/api`. Los datos persisten en
 `data/dulcesabor.sqlite`, excluido de Git. `DB_PATH`, `PORT` y `FRONTEND_URL`
 se pueden configurar en `.env`. `npm start` ejecuta sin modo observación.
 
+## Despliegue en Render
+
+Crea un **Blueprint** en Render y selecciona el repositorio. `render.yaml`
+configura un servicio Docker en el plan de pago Starter con un disco persistente
+de 1 GB en `/app/data`. Render genera `JWT_SECRET` y pide `FRONTEND_URL` al crear
+el servicio. Introduce el origen HTTPS del frontend, sin ruta ni barra final.
+
+La API usa el `PORT` de Render y responde en `/api/health`. SQLite guarda los datos
+en `/app/data/dulcesabor.sqlite`. Para cargar el catálogo inicial, ejecuta
+`npm run seed:productos` en la Shell del servicio en ejecución. Para crear el
+primer administrador, define `ADMIN_NOMBRE`, `ADMIN_EMAIL` y `ADMIN_PASSWORD`
+en la sesión de Shell y ejecuta `npm run crear-admin`.
+
+Para probar la imagen localmente con un `JWT_SECRET` válido en `.env`:
+
+```bash
+docker build -t dulce-sabor-api .
+docker run --rm --env-file .env -e PORT=10000 \
+  -e DB_PATH=/app/data/dulcesabor.sqlite \
+  -p 127.0.0.1:10000:10000 -v dulce-sabor-data:/app/data dulce-sabor-api
+```
+
+En otra terminal, comprueba la respuesta con `curl http://localhost:10000/api/health`.
+
 ## Rutas
 
 | Método | Ruta | Uso |
