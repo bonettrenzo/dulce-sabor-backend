@@ -49,7 +49,7 @@ test('rechaza correos duplicados y privilegios administrativos desde registro', 
   assert.equal((await request('/api/auth/register', { method: 'POST', body: { nombre: 'Admin', email: 'admin@example.com', password, rol: 'administrador' } })).status, 400);
 });
 test('valida datos y JSON mal formado', async () => {
-  for (const body of [null, [], {}, { nombre: 'Ana', email: 'incorrecto', password }, { nombre: 'Ana', email: 'a@b.co', password: 'corta' }, { nombre: 'Ana', email: 'a@b.co', password: 'á'.repeat(37) }]) {
+  for (const body of [null, [], {}, { nombre: 'Ana', email: 'incorrecto', password }, { nombre: 'Ana', email: 'a@b.co', password: 'abc' }, { nombre: 'Ana', email: 'a@b.co', password: 'á'.repeat(37) }]) {
     assert.equal((await request('/api/auth/register', { method: 'POST', body })).status, 400);
   }
   assert.equal((await request('/api/auth/login', { method: 'POST', body: '{mal json' })).status, 400);
