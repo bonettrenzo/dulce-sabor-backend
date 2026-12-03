@@ -54,6 +54,29 @@ docker run --rm --env-file .env -e PORT=10000 \
 
 En otra terminal, comprueba la respuesta con `curl http://localhost:10000/api/health`.
 
+### Cambiar el correo o la contraseña de un administrador
+
+Si tienes acceso a una sesión de administrador, edita la cuenta desde Usuarios.
+Si perdiste el acceso, puedes recuperar un administrador activo desde la Shell
+del backend en Render Starter. Introduce el correo actual y el nuevo, si lo
+quieres cambiar. La contraseña se lee sin mostrarla en la terminal.
+
+```bash
+read -r -p 'Correo actual: ' ADMIN_EMAIL_ACTUAL
+read -r -p 'Correo nuevo (opcional): ' ADMIN_EMAIL_NUEVO
+read -r -s -p 'Contraseña nueva (opcional): ' ADMIN_PASSWORD_NUEVA
+printf '\n'
+ADMIN_EMAIL_ACTUAL="$ADMIN_EMAIL_ACTUAL" ADMIN_EMAIL_NUEVO="$ADMIN_EMAIL_NUEVO" \
+  ADMIN_PASSWORD_NUEVA="$ADMIN_PASSWORD_NUEVA" npm run actualizar-admin
+unset ADMIN_EMAIL_ACTUAL ADMIN_EMAIL_NUEVO ADMIN_PASSWORD_NUEVA
+```
+
+Usa el correo y la contraseña actualizados para volver a iniciar sesión. El comando
+conserva la cuenta, sus permisos y su historial, y revoca sus sesiones cuando
+cambia el correo o la contraseña. En local puedes indicar `DB_PATH` en la sesión
+si usas otra base. Render Free carece de Shell, así que allí la edición desde
+Usuarios requiere una sesión de administrador existente.
+
 ## Rutas
 
 | Método | Ruta | Uso |
